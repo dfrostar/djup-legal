@@ -22,7 +22,7 @@
 <body>
 
 <h1>Djup — Privacy Policy</h1>
-<p class="meta">Effective 18 November 2026 · Applies to the Djup iOS app (<code>com.chevalvolant.djup</code>) and its Android release · Contact: <a href="mailto:darren@lynvara.com">darren@lynvara.com</a></p>
+<p class="meta">Effective 22 November 2026 · Applies to the Djup iOS app (<code>com.chevalvolant.djup</code>) and its Android release · Contact: <a href="mailto:darren@lynvara.com">darren@lynvara.com</a></p>
 
 <p>Djup is a stock-analysis app: it shows market data and asks an AI model for a structured
 analysis of a company. This page states exactly what leaves your device, what does not, and why.
@@ -32,8 +32,10 @@ It describes the app as it is built, not an aspiration.</p>
   <strong>Short version.</strong> There are no accounts and no sign-up. Djup does not collect your
   name, email, phone number, contacts, location or advertising identifier, and it contains no
   analytics or crash-reporting SDK. To analyse a stock, the ticker and the market figures shown on
-  screen are sent to Djup's server and on to an AI provider. Everything else — portfolio,
-  watchlist, history — stays on your device.
+  screen are sent to Djup's server and on to an AI provider. Your portfolio and watchlist stay on
+  your device. The forecast each analysis records (ticker, stance, confidence, horizon) is also
+  saved to a private ledger under a random anonymous token, so its accuracy can be scored over
+  time. Nothing in that ledger identifies you or your portfolio.
 </div>
 
 <h2>1. What you send, and to whom</h2>
@@ -71,15 +73,20 @@ device identifier or advertising identifier. The server does see the IP address 
 comes from, as every web server does. It keeps a short-lived in-memory counter keyed by that
 address (about one minute) to enforce rate limits, and standard hosting logs at Render.</p>
 
-<p>Djup's server does not store your portfolio, your analyses or a history of your requests. AI
-providers receive the analysis prompt and return a response; their handling of that request is
-governed by their own terms (NVIDIA AI Foundation / NIM terms, DeepSeek's terms and privacy
-policy).</p>
+<p>Djup's server stores a minimal, anonymised forecast ledger. When you generate an analysis, the
+forecast it records — the ticker, your stance (buy/sell/hold), the confidence figure and the time
+horizon — is saved under a random device token so its accuracy can be scored later. The server
+stores only a cryptographic hash of that token, and never your identity, portfolio, position
+sizes or dollar amounts. Sample (demo) analyses never leave the device, and the ledger can be
+erased from the app at any time. AI providers receive the analysis prompt and return a response;
+their handling of that request is governed by their own terms (NVIDIA AI Foundation / NIM terms,
+DeepSeek's terms and privacy policy).</p>
 
 <h2>2. What stays on your device</h2>
 <ul>
-  <li><strong>Portfolio, watchlist and analysis history</strong> — app storage on your device. There
-      is no account and no cloud sync, so this data is not backed up to us.</li>
+  <li><strong>Portfolio and watchlist</strong> — app storage on your device. There is no account and
+      no cloud sync of your portfolio. Your analyses' forecasts are additionally mirrored to the
+      anonymised ledger described in section 1, so they can be scored for accuracy.</li>
   <li><strong>Your Finnhub API key</strong> (only if you choose to add one) — the device keychain:
       iOS Keychain, or Android EncryptedSharedPreferences. It is sent only to Finnhub. It is never
       sent to Djup's servers.</li>
@@ -102,9 +109,11 @@ market-data request is made and no analysis request is sent to Djup's server.</p
 
 <h2>5. Your rights (GDPR, CCPA/CPRA)</h2>
 <p>Because Djup has no account and the server stores no profile, there is no personal record to
-export, correct or delete on our side. Deleting the app removes the data it kept on your device.
-If you believe a request log at the hosting provider contains your personal data and you want it
-addressed, write to <a href="mailto:darren@lynvara.com">darren@lynvara.com</a>; we will respond within
+export or correct on our side. The forecast ledger is keyed to a random token that is not linked
+to your identity; you can delete your ledger from the app's Settings at any time, which removes
+every forecast this install ever recorded. Deleting the app also removes the data it kept on your
+device. If you believe a request log at the hosting provider contains your personal data and you
+want it addressed, write to <a href="mailto:darren@lynvara.com">darren@lynvara.com</a>; we will respond within
 30 days. We do not sell or share personal information as those terms are defined by the CCPA/CPRA.</p>
 
 <h2>6. Children</h2>
