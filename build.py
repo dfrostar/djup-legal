@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+"""Build terms.html and index.html from terms.md and privacy.md.
+
+Standard library only. The Markdown subset is deliberately small:
+
+    # Heading            -> <h1>            (once, first line)
+    ## Heading           -> <h2>
+    > text               -> <p class="meta"> (effective date / contact line)
+    >> text              -> <div class="box"> (summary box)
+    - item               -> <ul><li>         (indented continuation lines join)
+    | a | b | tables     -> <table>          (GFM, header row required)
+    <!-- comment -->     -> passes through unchanged
+    **bold** `code` [text](url) -> inline
+
+Run from the repository root:  python3 build.py
+The Djup app bundles the .md files verbatim, so edit the .md, never the .html.
+"""
+from __future__ import annotations
+
+import html
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+
+STYLE = """
+  :root { color-scheme: light dark; }
+  body { font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+         max-width: 760px; margin: 0 auto; padding: 32px 20px 80px; color: #1c1c1e; background: #fff; }
+  @media (prefers-color-scheme: dark) { body { color: #e5e5e7; background: #0b0b0c; } a { color: #6aa8ff; } }
+  h1 { font-size: 1.9rem; margin-bottom: 4px; }
+  h2 { font-size: 1.15rem; margin-top: 2rem; }
+  .meta { color: #6e6e73; font-size: .9rem; }
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #d8d8dc; vertical-align: top; }
+  code { font-size: .9em; }
+  ul { padding-left: 1.2rem; }
+  .box { border-left: 3px solid #6aa8ff; padding: 8px 0 8px 14px; margin: 1.2rem 0; }
+"""
+
+INLINE = (
+    (re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)"), r'<a href="\2">\1</a>'),
+    (re.compile(r"\*\*([^*]+)\*\*"), r"<strong>\1</strong>"),
+    (re.compile(r"`([^`]+)`"), r"<code>\1</code>"),
+)
+
+BLOCK_START = re.compile(r"^(#|>>|>|-|\||<!--)")
+
+
+def inline(text: str) -> str:
+    out = html.escape(text, quote=False)
+    for pattern, replacement in INLINE:
+        out = pattern.sub(replacement, out)
+    return out
+
+
+def _table(lines: list[str], i: int) -> tuple[str, int]:
+    rows: list[list[str]] = []
+    while i < len(lines) and lines[i].strip().startswith("|"):
+        cells = [c.strip() for c in lines[i].strip().strip("|").split("|")]
+        if not all(re.fullmatch(r":?-+:?", c) for c in cells):
+            rows.append(cells)
+        i += 1
+    head, *body = rows
+    out = ["<table>", "  <tr>" + "".join(f"<th>{inline(c)}</th>" for c in head) + "</tr>"]
+    for row in body:
+        out.append("  <tr>" + "".join(f"<td>{inline(c)}</td>" for c in row) + "</tr>")
+    out.append("</table>")
+    return "\n".join(out), i
+
+
+def _list(lines: list[str], i: int) -> tuple[str, int]:
+    items: list[str] = []
+    while i < len(lines):
+        stripped = lines[i].strip()
+        if stripped.startswith("- "):
+            items.append(stripped[2:])
+        elif items and lines[i].startswith("  ") and stripped:
+            items[-1] += " " + stripped
+        else:
+            break
+        i += 1
+    body = "".join(f"  <li>{inline(item)}</li>\n" for item in items)
+    return "<ul>\n" + body + "</ul>", i
+
+
+def convert(markdown: str) -> str:
+    lines = markdown.splitlines()
+    out: list[str] = []
+    i = 0
+    while i < len(lines):
+        stripped = lines[i].strip()
+        if not stripped:
+            i += 1
+        elif stripped.startswith("<!--") and stripped.endswith("-->"):
+            out.append(stripped)
+            i += 1
+        elif stripped.startswith("# "):
+            out.append(f"<h1>{inline(stripped[2:])}</h1>")
+            i += 1
+        elif stripped.startswith("## "):
+            out.append(f"<h2>{inline(stripped[3:])}</h2>")
+            i += 1
+        elif stripped.startswith(">> "):
+            out.append(f'<div class="box">{inline(stripped[3:])}</div>')
+            i += 1
+        elif stripped.startswith("> "):
+            out.append(f'<p class="meta">{inline(stripped[2:])}</p>')
+            i += 1
+        elif stripped.startswith("|"):
+            block, i = _table(lines, i)
+            out.append(block)
+        elif stripped.startswith("- "):
+            block, i = _list(lines, i)
+            out.append(block)
+        else:
+            paragraph = [stripped]
+            i += 1
+            while i < len(lines) and lines[i].strip() and not BLOCK_START.match(lines[i].strip()):
+                paragraph.append(lines[i].strip())
+                i += 1
+            out.append(f"<p>{inline(' '.join(paragraph))}</p>")
+    return "\n\n".join(out)
+
+
+def page(title: str, body: str) -> str:
+    return (
+        "<!DOCTYPE html>\n"
+        '<html lang="en">\n'
+        "<head>\n"
+        '<meta charset="utf-8">\n'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+        "<!-- Generated by build.py from the .md source. Do not edit. -->\n"
+        f"<title>{html.escape(title)}</title>\n"
+        f"<style>{STYLE}</style>\n"
+        "</head>\n"
+        "<body>\n\n"
+        f"{body}\n\n"
+        "</body>\n"
+        "</html>\n"
+    )
+
+
+def build(source: str, target: str, title: str) -> None:
+    body = convert((ROOT / source).read_text(encoding="utf-8"))
+    (ROOT / target).write_text(page(title, body), encoding="utf-8")
+    print(f"{source} -> {target}")
+
+
+def main() -> None:
+    build("terms.md", "terms.html", "Djup — Terms of Use")
+    build("privacy.md", "index.html", "Djup — Privacy Policy")
+
+
+if __name__ == "__main__":
+    main()
