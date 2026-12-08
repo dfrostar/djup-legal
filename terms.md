@@ -7,7 +7,7 @@
 
 ## 1. Who provides Djup
 
-Djup is provided by **Djup App LLC**, a Texas limited liability company ("Djup", "we", "us"). Djup is an educational tool that presents market data and AI-generated commentary on companies. We are not a financial institution, a registered investment adviser, a broker-dealer or a fiduciary in any jurisdiction.
+Djup is provided by **Djup App LLC**, a Texas limited liability company ("Djup", "we", "us"). Djup is an educational tool that presents market data and AI-generated commentary on companies. We are not a financial institution, and we are not a registered investment adviser, broker-dealer or fiduciary in any jurisdiction.
 
 ## 2. Accepting these Terms
 
